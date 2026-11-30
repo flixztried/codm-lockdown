@@ -6,7 +6,7 @@ PIDF=$M/game_watch.pid
 
 exec >> "$LOG" 2>&1
 if [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; then
-  echo "$(date +%T) already running"; exit 0
+  exit 0 # Silently exit if already running
 fi
 echo $$ > "$PIDF"
 echo "$(date +%T) watching for $PKG"

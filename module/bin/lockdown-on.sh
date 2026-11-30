@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# --- Game Lockdown ON v1.3 ---
+# --- Game Lockdown ON v1.4 ---
 MODDIR=$(dirname "$(dirname "$0")")
 LOG="$MODDIR/lockdown_on.log"
 exec >> "$LOG" 2>&1 
@@ -9,18 +9,18 @@ echo "--- $(date) --- Lockdown ON started ---"
 
 # --- 1. Whitelist & Kill User Apps ---
 echo "Step 1: Killing non-whitelisted user apps..."
-# CODM is now correctly whitelisted
 WHITELIST="com.activision.callofduty.shooter|com.android.dialer|com.android.mms|com.sohu.inputmethod.sogou|com.google.android.inputmethod.latin"
 for pkg in $(pm list packages -3 2>/dev/null | cut -d: -f2); do
     if ! echo "$pkg" | grep -qE "$WHITELIST"; then
         am force-stop "$pkg" 2>/dev/null
+        sleep 0.2 # Prevent Realme binder transaction failures
     fi
 done
 
 # --- 2. Disable Safe System Bloatware ---
 echo "Step 2: Disabling safe system bloatware..."
 BLOAT_PACKAGES=(
-    "com.oplus.games" # Realme/OPPO Game Space
+    "com.oplus.games"
     "com.google.android.apps.tachyon" 
     "com.google.android.videos"
     "com.google.android.apps.photos"
@@ -34,6 +34,7 @@ BLOAT_PACKAGES=(
 )
 for pkg in "${BLOAT_PACKAGES[@]}"; do
     pm disable-user --user 0 "$pkg" 2>/dev/null && echo "Disabled $pkg"
+    sleep 0.2
 done
 
 # --- 3. Tune LMKD & VM (for 6GB) ---
@@ -66,21 +67,21 @@ GPU="/sys/class/kgsl/kgsl-3d0"
 
 # --- 5. UI, Network, I/O ---
 echo "Step 5: Applying UI, Network, I/O tweaks..."
-settings put global window_animation_scale 0
-settings put global transition_animation_scale 0
-settings put global animator_duration_scale 0
+settings put global window_animation_scale 0 2>/dev/null
+settings put global transition_animation_scale 0 2>/dev/null
+settings put global animator_duration_scale 0 2>/dev/null
 
 if [ -e /proc/sys/net/ipv4/tcp_available_congestion_control ]; then
     avail=$(cat /proc/sys/net/ipv4/tcp_available_congestion_control)
     case "$avail" in *bbr*) echo bbr > /proc/sys/net/ipv4/tcp_congestion_control ;; *cubic*) echo cubic > /proc/sys/net/ipv4/tcp_congestion_control ;; esac
 fi
-echo 1 > /proc/sys/net/ipv4/tcp_low_latency
+echo 1 > /proc/sys/net/ipv4/tcp_low_latency 2>/dev/null
 
 for blk in /sys/block/sd* /sys/block/mmcblk*; do
     [ -e "$blk/queue/scheduler" ] || continue
     avail=$(cat "$blk/queue/scheduler" 2>/dev/null)
-    case "$avail" in *none*) echo none > "$blk/queue/scheduler" ;; *deadline*) echo deadline > "$blk/queue/scheduler" ;; esac
-    echo 128 > "$blk/queue/read_ahead_kb"
+    case "$avail" in *none*) echo none > "$blk/queue/scheduler" 2>/dev/null ;; *deadline*) echo deadline > "$blk/queue/scheduler" 2>/dev/null ;; esac
+    echo 128 > "$blk/queue/read_ahead_kb" 2>/dev/null # Silenced permission error
 done
 
 # --- 6. Phase B Thermal ---

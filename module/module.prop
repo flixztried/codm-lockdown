@@ -1,6 +1,6 @@
 id=game-lockdown
 name=Game Lockdown Mode
-version=v1.3
-versionCode=4
+version=v1.4
+versionCode=5
 author=You
-description=Game Lockdown v1.3. Async WebUI, detailed logs, Phase B toggle, game-watch prioritizer (renice + oom_score_adj). Fixed CODM and GameSpace package names.
+description=Game Lockdown v1.4. Fixed Realme binder transaction failures, silenced I/O permission errors, and polished logs. Includes async WebUI, Phase B toggle, and game prioritizer.
