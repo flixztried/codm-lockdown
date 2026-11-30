@@ -6,21 +6,23 @@ exec >> "$LOG" 2>&1
 echo "--- $(date) --- Lockdown OFF started ---"
 pkill -f game-watch.sh 2>/dev/null
 
+. /data/adb/modules/game-lockdown/bin/safe.sh
+
 restore() {
     local stock="$1"; local target="$2"
-    [ -f "$stock" ] && [ -w "$target" ] && cat "$stock" > "$target" 2>/dev/null
+    [ -f "$stock" ] && [ -e "$target" ] && cat "$stock" > "$target" 2>/dev/null
 }
 
 for cpu in 0 4 7; do restore "$B/cpu${cpu}_gov.stock" "/sys/devices/system/cpu/cpu$cpu/cpufreq/scaling_governor"; done
 restore "$B/_sys_class_kgsl_kgsl-3d0_devfreq_governor.stock" "/sys/class/kgsl/kgsl-3d0/devfreq/governor"
-restore "$B/_sys_class_kgsl_kgsl-3d0_min_pwrlevel.stock" "/sys/class/kgsl/kgsl-3d0/min_pwrlevel"
-restore "$B/_sys_class_kgsl_kgsl-3d0_max_pwrlevel.stock" "/sys/class/kgsl/kgsl-3d0/max_pwrlevel"
 restore "$B/lmkd_minfree.stock" "/sys/module/lowmemorykiller/parameters/minfree"
 restore "$B/vm_swappiness.stock" "/proc/sys/vm/swappiness"
 
-settings put global window_animation_scale 1 >/dev/null 2>&1
-settings put global transition_animation_scale 1 >/dev/null 2>&1
-settings put global animator_duration_scale 1 >/dev/null 2>&1
+put_setting global window_animation_scale 1
+put_setting global transition_animation_scale 1
+put_setting global animator_duration_scale 1
+
+# We leave cached_apps_freezer enabled. It is good for the phone overall.
 
 BLOAT_PACKAGES=(
     "com.oplus.games"
@@ -30,8 +32,7 @@ BLOAT_PACKAGES=(
     "com.realme.as.photobackup" "com.coloros.assistantscreen"
 )
 for pkg in "${BLOAT_PACKAGES[@]}"; do
-    pm enable "$pkg" >/dev/null 2>&1
-    sleep 0.3
+    retry cmd package enable --user 0 "$pkg" >/dev/null 2>&1
 done
 
 for f in "$B"/*trip*.stock; do

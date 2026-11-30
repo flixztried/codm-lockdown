@@ -1,6 +1,6 @@
 id=game-lockdown
 name=Game Lockdown Mode
-version=v1.5
-versionCode=6
+version=v1.6
+versionCode=7
 author=You
-description=Game Lockdown v1.5. Fixed Realme binder transaction spam, silenced I/O permission errors, and added file writability checks. Includes async WebUI, Phase B toggle, and game prioritizer.
+description=Game Lockdown v1.6. Implements safe binder calls (safe.sh), Native Cached Apps Freezer, and removes SELinux-blocked I/O tweaks.
