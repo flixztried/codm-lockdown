@@ -1,0 +1,32 @@
+name: Build and Release Flattened Zip
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Build Flattened Zip
+        run: |
+          cd module
+          # Flattened zip means module.prop is at the root of the zip
+          zip -r ../game-lockdown.zip . -x "*.git*"
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Release build-${{ github.run_number }}
+          files: game-lockdown.zip
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
