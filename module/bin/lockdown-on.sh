@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# --- Game Lockdown ON v1.4 ---
+# --- Game Lockdown ON v1.5 ---
 MODDIR=$(dirname "$(dirname "$0")")
 LOG="$MODDIR/lockdown_on.log"
 exec >> "$LOG" 2>&1 
@@ -12,8 +12,8 @@ echo "Step 1: Killing non-whitelisted user apps..."
 WHITELIST="com.activision.callofduty.shooter|com.android.dialer|com.android.mms|com.sohu.inputmethod.sogou|com.google.android.inputmethod.latin"
 for pkg in $(pm list packages -3 2>/dev/null | cut -d: -f2); do
     if ! echo "$pkg" | grep -qE "$WHITELIST"; then
-        am force-stop "$pkg" 2>/dev/null
-        sleep 0.2 # Prevent Realme binder transaction failures
+        am force-stop "$pkg" >/dev/null 2>&1
+        sleep 0.1 
     fi
 done
 
@@ -33,55 +33,55 @@ BLOAT_PACKAGES=(
     "com.coloros.assistantscreen"
 )
 for pkg in "${BLOAT_PACKAGES[@]}"; do
-    pm disable-user --user 0 "$pkg" 2>/dev/null && echo "Disabled $pkg"
-    sleep 0.2
+    pm disable-user --user 0 "$pkg" >/dev/null 2>&1 && echo "Disabled $pkg"
+    sleep 0.3 # Longer delay to avoid binder failures
 done
 
 # --- 3. Tune LMKD & VM (for 6GB) ---
 echo "Step 3: Tuning LMKD and VM..."
-if [ -e /sys/module/lowmemorykiller/parameters/minfree ]; then
-    echo "18432,23040,27648,32256,55296,80640" > /sys/module/lowmemorykiller/parameters/minfree
-fi
-echo 60 > /proc/sys/vm/swappiness 2>/dev/null
+[ -w /sys/module/lowmemorykiller/parameters/minfree ] && \
+    echo "18432,23040,27648,32256,55296,80640" > /sys/module/lowmemorykiller/parameters/minfree 2>/dev/null
+[ -w /proc/sys/vm/swappiness ] && echo 60 > /proc/sys/vm/swappiness 2>/dev/null
 
 # --- 4. CPU & GPU ---
 echo "Step 4: Applying CPU/GPU settings..."
 for cpu in 0 4 7; do
     dir="/sys/devices/system/cpu/cpu$cpu/cpufreq"
-    [ -d "$dir" ] && echo schedutil > "$dir/scaling_governor" 2>/dev/null
+    [ -w "$dir/scaling_governor" ] && echo schedutil > "$dir/scaling_governor" 2>/dev/null
 done
 
 if [ "$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)" = "schedutil" ]; then
     for cpu in 0 4 7; do
         dir="/sys/devices/system/cpu/cpu$cpu/cpufreq/schedutil"
         [ -d "$dir" ] && {
-            echo 500  > "$dir/up_rate_limit_us"
-            echo 2000 > "$dir/down_rate_limit_us"
-            echo 85   > "$dir/hispeed_load"
+            [ -w "$dir/up_rate_limit_us" ] && echo 500  > "$dir/up_rate_limit_us"
+            [ -w "$dir/down_rate_limit_us" ] && echo 2000 > "$dir/down_rate_limit_us"
+            [ -w "$dir/hispeed_load" ] && echo 85   > "$dir/hispeed_load"
         }
     done
 fi
 
 GPU="/sys/class/kgsl/kgsl-3d0"
-[ -d "$GPU" ] && echo performance > "$GPU/devfreq/governor" 2>/dev/null
+[ -w "$GPU/devfreq/governor" ] && echo performance > "$GPU/devfreq/governor" 2>/dev/null
 
 # --- 5. UI, Network, I/O ---
 echo "Step 5: Applying UI, Network, I/O tweaks..."
-settings put global window_animation_scale 0 2>/dev/null
-settings put global transition_animation_scale 0 2>/dev/null
-settings put global animator_duration_scale 0 2>/dev/null
+settings put global window_animation_scale 0 >/dev/null 2>&1
+settings put global transition_animation_scale 0 >/dev/null 2>&1
+settings put global animator_duration_scale 0 >/dev/null 2>&1
 
 if [ -e /proc/sys/net/ipv4/tcp_available_congestion_control ]; then
     avail=$(cat /proc/sys/net/ipv4/tcp_available_congestion_control)
-    case "$avail" in *bbr*) echo bbr > /proc/sys/net/ipv4/tcp_congestion_control ;; *cubic*) echo cubic > /proc/sys/net/ipv4/tcp_congestion_control ;; esac
+    case "$avail" in *bbr*) echo bbr > /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null ;; *cubic*) echo cubic > /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null ;; esac
 fi
-echo 1 > /proc/sys/net/ipv4/tcp_low_latency 2>/dev/null
+[ -w /proc/sys/net/ipv4/tcp_low_latency ] && echo 1 > /proc/sys/net/ipv4/tcp_low_latency 2>/dev/null
 
 for blk in /sys/block/sd* /sys/block/mmcblk*; do
-    [ -e "$blk/queue/scheduler" ] || continue
+    [ -w "$blk/queue/scheduler" ] || continue
     avail=$(cat "$blk/queue/scheduler" 2>/dev/null)
     case "$avail" in *none*) echo none > "$blk/queue/scheduler" 2>/dev/null ;; *deadline*) echo deadline > "$blk/queue/scheduler" 2>/dev/null ;; esac
-    echo 128 > "$blk/queue/read_ahead_kb" 2>/dev/null # Silenced permission error
+    # Only write read_ahead_kb if the file is explicitly writable by us
+    [ -w "$blk/queue/read_ahead_kb" ] && echo 128 > "$blk/queue/read_ahead_kb" 2>/dev/null
 done
 
 # --- 6. Phase B Thermal ---
