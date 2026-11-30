@@ -1,15 +1,16 @@
 #!/system/bin/sh
-# --- Game Lockdown ON v1.2 (Aggressive) ---
+# --- Game Lockdown ON v1.3 ---
 MODDIR=$(dirname "$(dirname "$0")")
 LOG="$MODDIR/lockdown_on.log"
-exec >> "$LOG" 2>&1 # Redirect all output to logfile
+exec >> "$LOG" 2>&1 
 echo "--- $(date) --- Lockdown ON started ---"
 
 [ "$(id -u)" != "0" ] && { echo "ERROR: Need root"; exit 1; }
 
 # --- 1. Whitelist & Kill User Apps ---
 echo "Step 1: Killing non-whitelisted user apps..."
-WHITELIST="com.tencent.tmgp.kr.codm|com.android.dialer|com.android.mms|com.sohu.inputmethod.sogou|com.google.android.inputmethod.latin"
+# CODM is now correctly whitelisted
+WHITELIST="com.activision.callofduty.shooter|com.android.dialer|com.android.mms|com.sohu.inputmethod.sogou|com.google.android.inputmethod.latin"
 for pkg in $(pm list packages -3 2>/dev/null | cut -d: -f2); do
     if ! echo "$pkg" | grep -qE "$WHITELIST"; then
         am force-stop "$pkg" 2>/dev/null
@@ -18,15 +19,13 @@ done
 
 # --- 2. Disable Safe System Bloatware ---
 echo "Step 2: Disabling safe system bloatware..."
-# Only includes packages known to be safe to disable during gaming.
-# Gamespace is excluded as it may not exist, but we try to disable it.
 BLOAT_PACKAGES=(
-    "com.coloros.gamespace"
-    "com.google.android.apps.tachyon" # Google Duo
+    "com.oplus.games" # Realme/OPPO Game Space
+    "com.google.android.apps.tachyon" 
     "com.google.android.videos"
     "com.google.android.apps.photos"
     "com.google.android.apps.youtube.music"
-    "com.google.android.gm" # Gmail
+    "com.google.android.gm" 
     "com.google.android.apps.maps"
     "com.google.android.apps.docs"
     "com.google.android.calendar"
@@ -40,7 +39,6 @@ done
 # --- 3. Tune LMKD & VM (for 6GB) ---
 echo "Step 3: Tuning LMKD and VM..."
 if [ -e /sys/module/lowmemorykiller/parameters/minfree ]; then
-    # Aggressive minfree (in pages) for 6GB device
     echo "18432,23040,27648,32256,55296,80640" > /sys/module/lowmemorykiller/parameters/minfree
 fi
 echo 60 > /proc/sys/vm/swappiness 2>/dev/null
@@ -85,17 +83,7 @@ for blk in /sys/block/sd* /sys/block/mmcblk*; do
     echo 128 > "$blk/queue/read_ahead_kb"
 done
 
-# --- 6. Prioritize Game (if running) ---
-echo "Step 6: Attempting to prioritize game process..."
-GAME_PKG="com.tencent.tmgp.kr.codm"
-GAME_PID=$(pidof "$GAME_PKG")
-if [ -n "$GAME_PID" ]; then
-    renice -n -20 -p "$GAME_PID" 2>/dev/null
-    echo -17 > "/proc/$GAME_PID/oom_score_adj" 2>/dev/null
-    echo "Prioritized game PID $GAME_PID"
-fi
-
-# --- 7. Phase B Thermal ---
+# --- 6. Phase B Thermal ---
 if [ "${PHASE:-A}" = "B" ]; then
     echo "Phase B: Raising thermal trips..."
     for tz_name in sdm-skin-therm-usr quiet-therm-usr; do
