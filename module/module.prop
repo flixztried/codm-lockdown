@@ -1,6 +1,6 @@
 id=game-lockdown
 name=Game Lockdown Mode
-version=v1.0
-versionCode=1
+version=v1.2
+versionCode=3
 author=You
-description=Toggleable competitive gaming lockdown for CODM on Realme 7 Pro.
+description=Ultimate performance lockdown for CODM. Aggressive background control, process prioritization, and verbose WebUI logging.

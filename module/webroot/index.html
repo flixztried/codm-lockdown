@@ -8,27 +8,53 @@
         .on { background: #2e7d32; color: white; }
         .off { background: #c62828; color: white; }
         .phaseB { background: #ef6c00; color: white; }
-        #status { padding: 15px; background: #222; border-radius: 8px; margin-bottom: 20px; font-family: monospace; }
+        #status { padding: 15px; background: #222; border-radius: 8px; margin-bottom: 20px; font-family: monospace; text-align: left; white-space: pre-wrap; word-wrap: break-word; }
     </style>
 </head>
 <body>
-    <h2>Game Lockdown</h2>
-    <div id="status">Ready</div>
+    <h2>Game Lockdown v1.2</h2>
+    <div id="status">Ready. Awaiting command...</div>
     <button class="on" onclick="run('lockdown-on.sh', 'A')">Enable Phase A (Safe)</button>
     <button class="phaseB" onclick="run('lockdown-on.sh', 'B')">Enable Phase B (Thermal)</button>
     <button class="off" onclick="run('lockdown-off.sh', '')">Restore / Off</button>
 
     <script>
+        const statusDiv = document.getElementById('status');
+        function updateStatus(msg) {
+            console.log("WebUI Status:", msg);
+            statusDiv.innerText = msg;
+        }
+
         function run(script, phase) {
-            document.getElementById('status').innerText = "Executing...";
+            updateStatus(`Executing ${script}...`);
             let cmd = phase === 'B' ? `PHASE=B sh /data/adb/modules/game-lockdown/bin/${script}` : `sh /data/adb/modules/game-lockdown/bin/${script}`;
-            // Standard KernelSU/APatch/FolkPatch WebUI exec
-            if (typeof ksu !== 'undefined') {
-                ksu.exec(cmd, "{}", (errno, stdout, stderr) => {
-                    document.getElementById('status').innerText = stdout || stderr || "Done";
-                });
+
+            if (typeof ksu !== 'undefined' && typeof ksu.exec === 'function') {
+                try {
+                    ksu.exec(cmd, "{}", (errno, stdout, stderr) => {
+                        if (errno !== 0) {
+                            updateStatus(`ERROR (code ${errno}):\n${stderr || 'No stderr output.'}`);
+                        } else {
+                            updateStatus(`SUCCESS:\n${stdout || 'Script executed.'}`);
+                        }
+                    });
+                } catch (e) {
+                    updateStatus(`EXCEPTION: ${e.message}`);
+                }
+            } else if (typeof exec !== 'undefined' && typeof exec === 'function') {
+                 try {
+                    exec(cmd, (errno, stdout, stderr) => {
+                        if (errno !== 0) {
+                            updateStatus(`ERROR (code ${errno}):\n${stderr || 'No stderr output.'}`);
+                        } else {
+                            updateStatus(`SUCCESS:\n${stdout || 'Script executed.'}`);
+                        }
+                    });
+                } catch (e) {
+                    updateStatus(`EXCEPTION: ${e.message}`);
+                }
             } else {
-                document.getElementById('status').innerText = "WebUI bridge not found. Use Termux.";
+                updateStatus("FATAL: WebUI bridge (ksu.exec or exec) not found.");
             }
         }
     </script>

@@ -17,14 +17,13 @@ jobs:
       - name: Build Flattened Zip
         run: |
           cd module
-          # Flattened zip means module.prop is at the root of the zip
           zip -r ../game-lockdown.zip . -x "*.git*"
 
       - name: Create Release
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: build-${{ github.run_number }}
-          name: Release build-${{ github.run_number }}
+          tag_name: v1.2-build-${{ github.run_number }}
+          name: Release v1.2 (build ${{ github.run_number }})
           files: game-lockdown.zip
           draft: false
           prerelease: false
