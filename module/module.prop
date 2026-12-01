@@ -1,6 +1,6 @@
 id=game-lockdown
 name=Game Lockdown Mode
-version=v1.6
-versionCode=7
+version=v1.7
+versionCode=8
 author=You
-description=Game Lockdown v1.6. Implements safe binder calls (safe.sh), Native Cached Apps Freezer, and removes SELinux-blocked I/O tweaks.
+description=Game Lockdown v1.7. One-Tap Launch button, aggressive memory cleanup (trim-caches + drop_caches), and updated WebUI layout.

@@ -3,22 +3,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Game Lockdown</title>
 <style>
-:root{color-scheme:light dark;--bg:#f6f6f4;--fg:#18181b;--box:#e9e9e5;--ac:#0b6e4f;--warn:#ef6c00}
-@media(prefers-color-scheme:dark){:root{--bg:#121413;--fg:#e8e8e3;--box:#1d201f;--ac:#3ddc97;--warn:#ff9800}}
+:root{color-scheme:light dark;--bg:#f6f6f4;--fg:#18181b;--box:#e9e9e5;--ac:#0b6e4f;--warn:#ef6c00;--launch:#0077b6}
+@media(prefers-color-scheme:dark){:root{--bg:#121413;--fg:#e8e8e3;--box:#1d201f;--ac:#3ddc97;--warn:#ff9800;--launch:#00b4d8}}
 body{margin:0;padding:14px;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif}
 h1{font-size:20px;margin:0 0 12px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 button{flex:1 1 40%;padding:12px;border:0;border-radius:8px;background:var(--ac);color:var(--bg);font:inherit;font-weight:600}
 button.alt{background:var(--box);color:var(--fg)}
 button.phaseB{background:var(--warn);color:#fff}
+button.launch{background:var(--launch);color:#fff}
 button:disabled{opacity:.5}
 pre{margin:0 0 12px;padding:10px;background:var(--box);border-radius:8px;font:12px/1.4 monospace;white-space:pre-wrap;word-break:break-all;max-height:38vh;overflow:auto}
 </style></head><body>
-<h1>Game Lockdown v1.6</h1>
+<h1>Game Lockdown v1.7</h1>
 <div class="row">
-  <button id="on">Enable (Phase A)</button>
+  <button id="on" class="alt">Enable (Phase A)</button>
   <button id="onB" class="phaseB">Enable (Phase B)</button>
   <button id="off" class="alt">Disable</button>
+</div>
+<div class="row">
+  <button id="launch" class="launch">🚀 LAUNCH GAME</button>
   <button id="watch" class="alt">Start Prioritizer</button>
   <button id="stat" class="alt">Status</button>
 </div>
@@ -80,6 +84,7 @@ function wire(id, fn) {
 wire('on',  async () => { await detach('lockdown-on.sh'); await detach('game-watch.sh'); });
 wire('onB', async () => { await detachB(); await detach('game-watch.sh'); });
 wire('off', async () => { await run(`pkill -f game-watch.sh`); await detach('lockdown-off.sh'); });
+wire('launch', () => detach('launch-game.sh'));
 wire('watch', () => detach('game-watch.sh'));
 wire('stat',  status);
 
