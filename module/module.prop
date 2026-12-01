@@ -1,6 +1,6 @@
 id=game-lockdown
 name=Game Lockdown Mode
-version=v1.8.1
-versionCode=10
+version=v1.9
+versionCode=11
 author=You
-description=Game Lockdown v1.8.1. ZRAM kept intact. Heat reduction (asymmetric CPU, GPU cap), and fixed WebUI launch detachment using setsid.
+description=Game Lockdown v1.9. Auto-Revert enabled: tweaks automatically disable and restore stock settings the moment you close Call of Duty.

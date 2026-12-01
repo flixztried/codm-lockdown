@@ -6,7 +6,7 @@ PIDF=$M/game_watch.pid
 
 exec >> "$LOG" 2>&1
 if [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; then
-  exit 0 # Silently exit if already running
+  exit 0
 fi
 echo $$ > "$PIDF"
 echo "$(date +%T) watching for $PKG"
@@ -20,10 +20,14 @@ done
 [ -z "$pid" ] && { echo "$(date +%T) game never started"; rm -f "$PIDF"; exit 0; }
 echo "$(date +%T) game pid $pid"
 
+# Monitor the game
 while [ -d "/proc/$pid" ]; do
   echo -900 > "/proc/$pid/oom_score_adj"
   renice -n -20 -p $(ls "/proc/$pid/task") >/dev/null 2>&1
   sleep 5
 done
-echo "$(date +%T) game exited"
+
+# GAME EXITED: Time to revert!
+echo "$(date +%T) game exited. Auto-reverting tweaks..."
 rm -f "$PIDF"
+sh "$M/bin/lockdown-off.sh"
