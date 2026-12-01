@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# --- Game Lockdown ON v1.8.1 (Thermal Conscious, ZRAM Kept) ---
+# --- Game Lockdown ON v1.9.1 (Whitelist FolkPatch) ---
 MODDIR=$(dirname "$(dirname "$0")")
 LOG="$MODDIR/lockdown_on.log"
 exec >> "$LOG" 2>&1 
@@ -9,9 +9,9 @@ echo "--- $(date) --- Lockdown ON started ---"
 
 . /data/adb/modules/game-lockdown/bin/safe.sh
 
-# --- 1. Kill User Apps ---
+# --- 1. Kill User Apps (Whitelist includes FolkPatch & CODM) ---
 echo "Step 1: Killing non-whitelisted user apps..."
-WHITELIST="com.activision.callofduty.shooter|com.android.dialer|com.android.mms|com.sohu.inputmethod.sogou|com.google.android.inputmethod.latin"
+WHITELIST="com.activision.callofduty.shooter|me.yuki.folk|com.android.dialer|com.android.mms|com.sohu.inputmethod.sogou|com.google.android.inputmethod.latin"
 for pkg in $(pm list packages -3 2>/dev/null | cut -d: -f2); do
     if ! echo "$pkg" | grep -qE "$WHITELIST"; then
         stop_app "$pkg"
@@ -37,18 +37,15 @@ put_setting global cached_apps_freezer enabled
 write_node "18432,23040,27648,32256,55296,80640" "/sys/module/lowmemorykiller/parameters/minfree"
 write_node "60" "/proc/sys/vm/swappiness"
 
-# --- 5. CPU: Asymmetric Governor (Performance on Big, Schedutil on Little) ---
+# --- 5. CPU: Asymmetric Governor ---
 echo "Applying asymmetric CPU governor..."
-# Little cores (cpu0-5): schedutil to save heat
 for cpu in 0 1 2 3 4 5; do
     write_node "schedutil" "/sys/devices/system/cpu/cpu$cpu/cpufreq/scaling_governor"
 done
-# Big cores (cpu6-7): performance to ensure game rendering
 for cpu in 6 7; do
     write_node "performance" "/sys/devices/system/cpu/cpu$cpu/cpufreq/scaling_governor"
 done
 
-# Tune schedutil for little cores only
 for cpu in 0 1 2 3 4 5; do
     dir="/sys/devices/system/cpu/cpu$cpu/cpufreq/schedutil"
     [ -d "$dir" ] && {
@@ -58,12 +55,12 @@ for cpu in 0 1 2 3 4 5; do
     }
 done
 
-# --- 6. GPU: Cap frequency slightly to reduce heat (Not max) ---
+# --- 6. GPU: Cap frequency slightly ---
 echo "Capping GPU frequency for thermal headroom..."
 GPU="/sys/class/kgsl/kgsl-3d0"
 if [ -d "$GPU" ]; then
     write_node "performance" "$GPU/devfreq/governor"
-    write_node "1" "$GPU/max_pwrlevel" # 0 is max, 1 is slightly lower
+    write_node "1" "$GPU/max_pwrlevel"
 fi
 
 # --- 7. UI & Network ---

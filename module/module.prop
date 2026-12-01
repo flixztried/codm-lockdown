@@ -1,6 +1,6 @@
 id=game-lockdown
 name=Game Lockdown Mode
-version=v1.9
-versionCode=11
+version=v1.9.1
+versionCode=12
 author=You
-description=Game Lockdown v1.9. Auto-Revert enabled: tweaks automatically disable and restore stock settings the moment you close Call of Duty.
+description=Game Lockdown v1.9.1. Whitelisted FolkPatch (me.yuki.folk) to prevent WebUI self-termination. Switched to 'am start' for reliable CODM launching.
