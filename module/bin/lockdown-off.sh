@@ -15,6 +15,7 @@ restore() {
 
 for cpu in 0 4 7; do restore "$B/cpu${cpu}_gov.stock" "/sys/devices/system/cpu/cpu$cpu/cpufreq/scaling_governor"; done
 restore "$B/_sys_class_kgsl_kgsl-3d0_devfreq_governor.stock" "/sys/class/kgsl/kgsl-3d0/devfreq/governor"
+restore "$B/_sys_class_kgsl_kgsl-3d0_max_pwrlevel.stock" "/sys/class/kgsl/kgsl-3d0/max_pwrlevel"
 restore "$B/lmkd_minfree.stock" "/sys/module/lowmemorykiller/parameters/minfree"
 restore "$B/vm_swappiness.stock" "/proc/sys/vm/swappiness"
 
@@ -22,11 +23,8 @@ put_setting global window_animation_scale 1
 put_setting global transition_animation_scale 1
 put_setting global animator_duration_scale 1
 
-# We leave cached_apps_freezer enabled. It is good for the phone overall.
-
 BLOAT_PACKAGES=(
-    "com.oplus.games"
-    "com.google.android.apps.tachyon" "com.google.android.videos"
+    "com.oplus.games" "com.google.android.apps.tachyon" "com.google.android.videos"
     "com.google.android.apps.photos" "com.google.android.apps.youtube.music" "com.google.android.gm"
     "com.google.android.apps.maps" "com.google.android.apps.docs" "com.google.android.calendar"
     "com.realme.as.photobackup" "com.coloros.assistantscreen"

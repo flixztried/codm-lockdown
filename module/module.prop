@@ -1,6 +1,6 @@
 id=game-lockdown
 name=Game Lockdown Mode
-version=v1.7
-versionCode=8
+version=v1.8.1
+versionCode=10
 author=You
-description=Game Lockdown v1.7. One-Tap Launch button, aggressive memory cleanup (trim-caches + drop_caches), and updated WebUI layout.
+description=Game Lockdown v1.8.1. ZRAM kept intact. Heat reduction (asymmetric CPU, GPU cap), and fixed WebUI launch detachment using setsid.
